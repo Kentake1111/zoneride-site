@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZoneRide — Heart-Rate Zone Cycling for iPhone</title>
+<meta name="description" content="A deliberately simple iPhone app for cycling by heart-rate zones. Connect any Bluetooth heart-rate monitor, see your zone at a glance, and get sound and vibration cues when you drift. No ads, no accounts, no tracking.">
+
+<!-- Open Graph / social -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="ZoneRide — Heart-Rate Zone Cycling for iPhone">
+<meta property="og:description" content="Train by heart-rate zones. Connect any Bluetooth HRM, stay in the zone, get alerts when you drift. No ads, no accounts, no tracking.">
+<meta property="og:image" content="assets/icon.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="assets/icon.png">
+<style>
+  :root{
+    color-scheme: light dark;
+    --red:#F5333A;
+    --red-ink:#c81f26;
+    --z1:#8a8f98; --z2:#1e93ff; --z3:#22c55e; --z4:#b5721c; --z5:#c0392b;
+    --bg:#ffffff;
+    --surface:#f6f7f9;
+    --ink:#14161a;
+    --muted:#5c6470;
+    --line:#e6e8ec;
+    --card:#ffffff;
+    --shadow:0 18px 50px -20px rgba(20,22,26,.28);
+    --radius:20px;
+    --maxw:1080px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c0f14; --surface:#12161d; --ink:#f2f4f7; --muted:#9aa4b2;
+      --line:#232a34; --card:#141922; --shadow:0 18px 50px -18px rgba(0,0,0,.6);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    background:var(--bg); color:var(--ink);
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 22px}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:.82rem; font-weight:600; letter-spacing:.02em;
+    color:var(--red); text-transform:uppercase;
+  }
+  h1,h2,h3{line-height:1.15; letter-spacing:-.02em; margin:0}
+  h1{font-size:clamp(2.1rem,5.2vw,3.5rem); font-weight:800}
+  h2{font-size:clamp(1.55rem,3.6vw,2.25rem); font-weight:800}
+  h3{font-size:1.12rem; font-weight:700}
+  p{margin:0}
+  .muted{color:var(--muted)}
+
+  /* ---------- Nav ---------- */
+  nav{
+    position:sticky; top:0; z-index:50;
+    backdrop-filter:saturate(160%) blur(14px);
+    background:color-mix(in srgb, var(--bg) 82%, transparent);
+    border-bottom:1px solid var(--line);
+  }
+  nav .wrap{display:flex; align-items:center; justify-content:space-between; height:62px}
+  .brand{display:flex; align-items:center; gap:11px; font-weight:800; letter-spacing:-.02em; text-decoration:none}
+  .brand img{width:30px; height:30px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,.18)}
+  .brand span b{color:var(--red)}
+  .nav-cta{
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--ink); color:var(--bg); text-decoration:none;
+    font-weight:700; font-size:.9rem; padding:9px 16px; border-radius:999px;
+    transition:transform .15s ease, opacity .15s ease;
+  }
+  .nav-cta:hover{transform:translateY(-1px); opacity:.92}
+
+  /* ---------- Hero ---------- */
+  .hero{position:relative; overflow:hidden; padding:64px 0 24px}
+  .hero::before{
+    content:""; position:absolute; inset:0; z-index:-1;
+    background:
+      radial-gradient(60% 60% at 82% 8%, color-mix(in srgb,var(--red) 15%, transparent), transparent 70%),
+      radial-gradient(50% 40% at 10% 0%, color-mix(in srgb,var(--z2) 12%, transparent), transparent 70%);
+  }
+  .hero-grid{display:grid; grid-template-columns:1.05fr .95fr; gap:40px; align-items:center}
+  .hero h1{margin:16px 0 0}
+  .hero-lede{font-size:1.16rem; color:var(--muted); margin-top:18px; max-width:34ch}
+  .cta-row{display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-top:28px}
+  .btn-store{
+    display:inline-flex; align-items:center; gap:11px; text-decoration:none;
+    background:var(--ink); color:var(--bg);
+    padding:13px 22px; border-radius:14px; font-weight:700;
+    box-shadow:var(--shadow); transition:transform .15s ease;
+  }
+  .btn-store:hover{transform:translateY(-2px)}
+  .btn-store small{display:block; font-size:.68rem; font-weight:600; opacity:.75; letter-spacing:.02em}
+  .btn-store .big{font-size:1.12rem; line-height:1.1; margin-top:1px}
+  .price-tag{font-size:.92rem; color:var(--muted)}
+  .price-tag b{color:var(--ink)}
+  .trust{display:flex; flex-wrap:wrap; gap:8px; margin-top:26px}
+  .chip{
+    font-size:.8rem; font-weight:600; color:var(--muted);
+    border:1px solid var(--line); border-radius:999px; padding:6px 13px;
+    background:var(--card);
+  }
+
+  /* ---------- Phone frame ---------- */
+  .phone{
+    --w:270px;
+    width:var(--w); aspect-ratio:1320/2868;
+    border-radius:38px; padding:9px;
+    background:linear-gradient(160deg,#2a2f38,#0c0e12);
+    box-shadow:var(--shadow), 0 0 0 1px rgba(255,255,255,.06) inset;
+  }
+  .phone img{width:100%; height:100%; object-fit:cover; border-radius:30px; display:block}
+  .hero-phone{display:flex; justify-content:center}
+  .hero-phone .phone{--w:300px; transform:rotate(2.5deg)}
+
+  /* ---------- Section ---------- */
+  section{padding:64px 0}
+  .section-head{max-width:56ch; margin-bottom:40px}
+  .section-head h2{margin-top:12px}
+  .section-head p{margin-top:12px; font-size:1.06rem; color:var(--muted)}
+
+  /* ---------- Pillars ---------- */
+  .pillars{display:grid; grid-template-columns:repeat(3,1fr); gap:20px}
+  .pillar{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:26px 24px;
+  }
+  .pillar .ic{
+    width:44px; height:44px; border-radius:12px; display:grid; place-items:center;
+    margin-bottom:16px; background:color-mix(in srgb,var(--red) 12%, transparent);
+  }
+  .pillar h3{margin-bottom:8px}
+  .pillar p{color:var(--muted); font-size:.98rem}
+
+  /* ---------- Gallery ---------- */
+  .gallery{background:var(--surface); border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
+  .shots{
+    display:flex; gap:26px; overflow-x:auto; padding:8px 4px 22px;
+    scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;
+  }
+  .shots figure{margin:0; scroll-snap-align:center; flex:0 0 auto; text-align:center}
+  .shots figcaption{margin-top:14px; font-weight:600; font-size:.92rem}
+  .shots figcaption small{display:block; color:var(--muted); font-weight:500}
+
+  /* ---------- Split (privacy) ---------- */
+  .split{display:grid; grid-template-columns:1.1fr .9fr; gap:44px; align-items:center}
+  .facts{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:8px}
+  .fact{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 18px}
+  .fact .n{font-size:1.5rem; font-weight:800; letter-spacing:-.02em}
+  .fact .n b{color:var(--red)}
+  .fact .l{font-size:.86rem; color:var(--muted); margin-top:2px}
+  .check{list-style:none; padding:0; margin:22px 0 0; display:grid; gap:12px}
+  .check li{display:flex; gap:12px; align-items:flex-start; font-size:1rem}
+  .check svg{flex:0 0 auto; margin-top:3px}
+
+  /* ---------- Zones bar ---------- */
+  .zones{display:flex; border-radius:12px; overflow:hidden; margin-top:20px; box-shadow:var(--shadow)}
+  .zones div{flex:1; padding:14px 6px; text-align:center; color:#fff; font-weight:700; font-size:.9rem}
+
+  /* ---------- Compat ---------- */
+  .compat-grid{display:grid; grid-template-columns:1fr 1fr; gap:20px}
+  .compat-card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:26px 24px}
+  .compat-card h3{margin-bottom:12px}
+  .compat-card ul{margin:0; padding-left:1.15em; color:var(--muted)}
+  .compat-card li{margin:6px 0}
+  .note-inline{color:var(--muted); font-size:.9rem}
+
+  /* ---------- Final CTA ---------- */
+  .final{text-align:center; background:var(--surface); border-top:1px solid var(--line)}
+  .final h2{max-width:20ch; margin:0 auto 20px}
+
+  /* ---------- Footer ---------- */
+  footer{padding:44px 0 60px; border-top:1px solid var(--line)}
+  .foot-grid{display:flex; flex-wrap:wrap; gap:18px; justify-content:space-between; align-items:center}
+  .foot-links{display:flex; flex-wrap:wrap; gap:22px; font-size:.92rem}
+  .foot-links a{color:var(--muted); text-decoration:none}
+  .foot-links a:hover{color:var(--ink)}
+  .disclaimer{margin-top:26px; font-size:.8rem; color:var(--muted); max-width:70ch}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:860px){
+    .hero{padding:44px 0 8px}
+    .hero-grid{grid-template-columns:1fr; gap:30px}
+    .hero-phone{order:-1}
+    .hero-phone .phone{--w:250px; transform:none}
+    .hero-lede{max-width:none}
+    .pillars{grid-template-columns:1fr}
+    .split{grid-template-columns:1fr; gap:30px}
+    .compat-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:480px){
+    .facts{grid-template-columns:1fr 1fr}
+    .zones div{font-size:.78rem; padding:12px 2px}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/icon.png" alt="ZoneRide icon"><span>Zone<b>Ride</b></span></a>
+    <a class="nav-cta" href="https://apps.apple.com/app/id6784679943">Download</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">iPhone · Heart-rate zone cycling</span>
+      <h1>Stay in the zone.<br>Nothing else in the way.</h1>
+      <p class="hero-lede">A deliberately simple app for training by heart-rate zones. Connect your Bluetooth monitor, see your zone at a glance, and get a nudge when you drift.</p>
+      <div class="cta-row">
+        <a class="btn-store" href="https://apps.apple.com/app/id6784679943">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.42 2.2-1.13 2.98-.83.93-2.17 1.65-3.3 1.56-.15-1.11.42-2.28 1.09-3 .74-.82 2.05-1.44 3.34-1.54zM20.9 17.02c-.6 1.36-.89 1.96-1.66 3.16-1.08 1.68-2.6 3.77-4.48 3.79-1.67.02-2.1-1.09-4.37-1.08-2.26.01-2.74 1.1-4.41 1.08-1.88-.02-3.32-1.9-4.4-3.58C-1.06 16.9-1.4 10.2 1.4 6.66c1-1.27 2.57-2.08 4.05-2.08 1.51 0 2.46 1.09 4.36 1.09 1.84 0 2.96-1.09 4.55-1.09 1.4 0 2.88.76 3.93 2.08-3.45 1.89-2.89 6.81.61 8.36z"/></svg>
+          <span><small>Download on the</small><span class="big">App Store</span></span>
+        </a>
+        <span class="price-tag">One-time <b>$5</b> · no subscription</span>
+      </div>
+      <div class="trust">
+        <span class="chip">No ads</span>
+        <span class="chip">No account</span>
+        <span class="chip">No tracking</span>
+        <span class="chip">~2.5&nbsp;MB</span>
+      </div>
+    </div>
+    <div class="hero-phone">
+      <div class="phone"><img src="assets/shots/live.png" alt="ZoneRide live screen showing zone Z3 at 142 bpm"></div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">What it does</span>
+      <h2>One job, done well</h2>
+      <p>Feature-packed cycling apps can bury the one number that matters. ZoneRide keeps it front and center.</p>
+    </div>
+    <div class="pillars">
+      <div class="pillar">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2-7 4 14 2-5h8"/></svg></div>
+        <h3>See your zone at a glance</h3>
+        <p>A big heart-rate readout with your current zone (Z1–Z5) in color. One glance from the saddle tells you your intensity.</p>
+      </div>
+      <div class="pillar">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+        <h3>Alerts when you drift</h3>
+        <p>Drift out of your target zone for a few seconds and ZoneRide nudges you with sound and vibration — even in your pocket or with the screen locked.</p>
+      </div>
+      <div class="pillar">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="18" cy="6" r="2"/><circle cx="16" cy="18" r="2"/></svg></div>
+        <h3>Build any interval</h3>
+        <p>Compose workouts as repeating blocks — “3 min Z4 → 2 min Z2” ×4. From Zone 2 base rides to the classic VO2max 4×4. Samples included.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="gallery">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">A look inside</span>
+      <h2>Simple to read, at any speed</h2>
+    </div>
+    <div class="shots">
+      <figure><div class="phone"><img src="assets/shots/running.png" alt="Workout in progress with zone graph"></div><figcaption>Live workout<small>Target zone in real time</small></figcaption></figure>
+      <figure><div class="phone"><img src="assets/shots/editor.png" alt="Interval editor"></div><figcaption>Interval builder<small>Z2 to VO2max, your way</small></figcaption></figure>
+      <figure><div class="phone"><img src="assets/shots/workouts.png" alt="Workout list"></div><figcaption>Ready-made workouts<small>Pick one and ride</small></figcaption></figure>
+      <figure><div class="phone"><img src="assets/shots/history.png" alt="Session history detail"></div><figcaption>Every session<small>Review, export CSV / TCX</small></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Light &amp; private by design</span>
+      <h2 style="margin-top:12px">Yours stays yours</h2>
+      <p class="muted" style="margin-top:14px; font-size:1.06rem">No third-party SDKs. No analytics. No advertising. Every heartbeat, workout, and session lives only on your iPhone — and the whole app is just a few megabytes.</p>
+      <ul class="check">
+        <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--z3)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>All data stored on-device — the app never talks to a server.</span></li>
+        <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--z3)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>No sign-up. Open the app and ride.</span></li>
+        <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--z3)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Export to CSV or TCX whenever <em>you</em> choose.</span></li>
+      </ul>
+      <div class="zones">
+        <div style="background:var(--z1)">Z1</div>
+        <div style="background:var(--z2)">Z2</div>
+        <div style="background:var(--z3)">Z3</div>
+        <div style="background:var(--z4)">Z4</div>
+        <div style="background:var(--z5)">Z5</div>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="fact"><div class="n"><b>0</b></div><div class="l">Third-party SDKs</div></div>
+      <div class="fact"><div class="n"><b>0</b></div><div class="l">Trackers &amp; ads</div></div>
+      <div class="fact"><div class="n">~2.5<b>MB</b></div><div class="l">App size</div></div>
+      <div class="fact"><div class="n"><b>100%</b></div><div class="l">On your device</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="gallery">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Works with your gear</span>
+      <h2>Bring your own monitor</h2>
+      <p>ZoneRide speaks the standard Bluetooth Heart Rate profile, so it pairs with almost any monitor you already own.</p>
+    </div>
+    <div class="compat-grid">
+      <div class="compat-card">
+        <h3>Recommended</h3>
+        <ul>
+          <li>Chest straps &amp; arm bands — Polar, Garmin, Wahoo, and most others</li>
+          <li>Bluetooth cadence sensors (and power-meter cadence)</li>
+          <li>Smartwatches with “Broadcast Heart Rate” turned on (model/firmware dependent)</li>
+        </ul>
+      </div>
+      <div class="compat-card">
+        <h3>Good to know</h3>
+        <ul>
+          <li>A chest strap gives the most reliable reading.</li>
+          <li>Apple Watch and Fitbit don’t broadcast heart rate over Bluetooth, so they aren’t supported.</li>
+          <li>Built for indoor training. If you ride outdoors, follow your local laws.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <span class="eyebrow">Ready when you are</span>
+    <h2 style="margin-top:12px">Put the zone first.</h2>
+    <div class="cta-row" style="justify-content:center">
+      <a class="btn-store" href="https://apps.apple.com/app/id6784679943">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.42 2.2-1.13 2.98-.83.93-2.17 1.65-3.3 1.56-.15-1.11.42-2.28 1.09-3 .74-.82 2.05-1.44 3.34-1.54zM20.9 17.02c-.6 1.36-.89 1.96-1.66 3.16-1.08 1.68-2.6 3.77-4.48 3.79-1.67.02-2.1-1.09-4.37-1.08-2.26.01-2.74 1.1-4.41 1.08-1.88-.02-3.32-1.9-4.4-3.58C-1.06 16.9-1.4 10.2 1.4 6.66c1-1.27 2.57-2.08 4.05-2.08 1.51 0 2.46 1.09 4.36 1.09 1.84 0 2.96-1.09 4.55-1.09 1.4 0 2.88.76 3.93 2.08-3.45 1.89-2.89 6.81.61 8.36z"/></svg>
+        <span><small>Download on the</small><span class="big">App Store</span></span>
+      </a>
+      <span class="price-tag">One-time purchase · no subscription</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <a class="brand" href="#top"><img src="assets/icon.png" alt="ZoneRide icon"><span>Zone<b>Ride</b></span></a>
+      <div class="foot-links">
+        <a href="https://kentake1111.github.io/zonetrainer-privacy/">Privacy Policy</a>
+        <a href="mailto:info.zonetrainer@gmail.com">Support / Contact</a>
+        <a href="https://apps.apple.com/app/id6784679943">App Store</a>
+      </div>
+    </div>
+    <p class="disclaimer">ZoneRide is not a medical device; consult a professional for health and exercise decisions. It is intended for indoor training and is not designed for use while riding on public roads. Apple, the Apple logo, and App Store are trademarks of Apple Inc. © 2026 ZoneRide.</p>
+  </div>
+</footer>
+
+</body>
+</html>
